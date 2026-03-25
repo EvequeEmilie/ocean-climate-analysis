@@ -1,0 +1,207 @@
+---
+title: "Ocean Climate Analysis"
+author: "EVEQUE Emilie"
+format: html
+editor: visual
+---
+
+# Introduction
+
+This project explores the relationship between sea surface temperature (SST), pH levels, and coral bleaching in marine ecosystems, with a focus on the Caribbean Sea.\
+\
+The objective is to:\
+- Analyze temporal trends in temperature and pH\
+- Investigate potential relationships with bleaching severity\
+- Perform basic statistical tests
+
+## Dataset
+
+\*source dataset : kaggle
+
+```{r}
+library(tidyverse)
+library(car)
+
+Ocean_climate <- read_csv("dataset/realistic_ocean_climate_dataset.csv")
+
+
+```
+
+# Data Selection : Caribbean Sea
+
+```{r}
+caribbean_data <- Ocean_climate %>%
+  filter(Location == "Caribbean Sea")
+
+caribbean_data$Date <- as.Date(caribbean_data$Date)
+```
+
+### 
+Sea Surface Temperature Over Time
+
+```{r}
+ggplot(caribbean_data, aes(x = Date, y = `SST (°C)`)) +
+  geom_line(color = "#265DAB") +
+  geom_point(color = "black") +
+  labs(
+    title = "Sea Surface Temperature Over Time",
+    subtitle = "Caribbean Sea",
+    x = "Year",
+    y = "Temperature (°C)"
+  ) +
+  theme_bw()
+```
+
+**Interpretation:**\
+Sea surface temperature shows variability over time, with peaks approaching or exceeding 29°C. This threshold is associated with coral stress and potential bleaching events.
+
+### 
+
+Temperature and Bleaching
+
+```{r}
+ggplot(caribbean_data, aes(x = Date, y = `SST (°C)`)) +
+  geom_line(color = "#265DAB") +
+  geom_point(aes(color = `Bleaching Severity`, shape = `Bleaching Severity`), size = 3) +
+  geom_smooth(method = "loess", se = TRUE, color = "red") +
+  geom_hline(yintercept = 29, linetype = "dashed", color = "darkred") +
+  scale_color_manual(values = c(
+    "None" = "gray",
+    "Low" = "#8fd175",
+    "Medium" = "#FAA43A",
+    "High" = "#CB2027"
+  )) +
+  scale_shape_manual(values = c(
+    "None" = 4,
+    "Low" = 15,
+    "Medium" = 17,
+    "High" = 18
+  )) +
+  labs(
+    title = "Temperature and Bleaching Severity",
+    x = "Year",
+    y = "Temperature (°C)"
+  ) +
+  theme_bw()
+
+```
+
+**Interpretation:**\
+
+Higher bleaching severity appears to occur during higher temperature periods. However, variability suggests that temperature alone does not fully explain bleaching events.
+
+## 
+PH and Bleaching
+
+```{r}
+ggplot(caribbean_data, aes(x = Date, y = `pH Level`)) +
+  geom_line(color = "#265DAB") +
+  geom_point(aes(color = `Bleaching Severity`, shape = `Bleaching Severity`), size = 3) +
+  scale_color_manual(values = c(
+    "None" = "gray",
+    "Low" = "#8fd175",
+    "Medium" = "#FAA43A",
+    "High" = "#CB2027"
+  )) +
+  scale_shape_manual(values = c(
+    "None" = 4,
+    "Low" = 15,
+    "Medium" = 17,
+    "High" = 18
+  )) +
+  labs(
+    title = "pH Variation and Bleaching",
+    x = "Year",
+    y = "pH"
+  ) +
+  theme_bw()
+```
+
+**Interpretation:**\
+
+pH levels remain relatively stable over time and do not show a clear relationship with bleaching severity.
+
+## 
+
+Statistical Analysis: Temperature vs Bleaching
+
+```{r}
+model_temp <- aov(`SST (°C)` ~ `Bleaching Severity`, data = caribbean_data)
+
+shapiro.test(residuals(model_temp))
+leveneTest(`SST (°C)` ~ `Bleaching Severity`, data = caribbean_data)
+
+summary(model_temp)
+```
+
+**Interpretation:**
+
+Assumptions are satisfied (normality and homogeneity)
+No significant difference detected (p \> 0.05)
+
+## 
+
+
+Statistical Analysis: pH vs Bleaching
+
+```{r}
+model_pH <- aov(`pH Level` ~ `Bleaching Severity`, data = caribbean_data)
+
+shapiro.test(residuals(model_pH))
+leveneTest(`pH Level` ~ `Bleaching Severity`, data = caribbean_data)
+
+summary(model_pH)
+```
+
+**Interpretation:**\
+
+No significant differences in pH levels across bleaching categories were observed
+
+## 
+
+Boxplots: pH and Bleaching
+
+```{r}
+ggplot(caribbean_data, aes(x = `Bleaching Severity`, y = `pH Level`)) +
+  geom_boxplot() +
+  theme_bw()
+```
+
+# 
+
+Global Analysis: pH by Location
+
+```{r}
+ggplot(Ocean_climate, aes(x = reorder(Location, `pH Level`, median), y = `pH Level`)) +
+  geom_boxplot(fill = "#2C7FB8") +
+  geom_jitter(width = 0.1, alpha = 0.6) +
+  coord_flip() +
+  labs(
+    title = "pH Distribution by Location",
+    x = "Location",
+    y = "pH"
+  ) +
+  theme_bw()
+```
+
+## 
+
+Mean pH by Location
+
+```{r}
+ph_mean <- Ocean_climate %>%
+  group_by(Location) %>%
+  summarise(mean_pH = mean(`pH Level`, na.rm = TRUE))
+
+ph_mean
+```
+
+# Conclusion 
+
+This analysis highlights:
+
+Variability in sea surface temperature over time
+No statistically significant relationship between bleaching severity and SST or pH
+Stable pH levels across locations
+
+While statistical tests did not reveal significant relationships, visual patterns suggest that temperature may still play a role in bleaching events. Further analysis with larger datasets or additional environmental variables would be valuable.
